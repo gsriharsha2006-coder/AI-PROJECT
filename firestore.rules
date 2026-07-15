@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net (default-deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && (request.auth.token.email_verified == true || request.auth.token.firebase.sign_in_provider == 'google.com');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- Entity Validations ---
+    function isValidMatch(data) {
+      return data.id is string && data.id.size() <= 100
+        && data.homeTeam is string && data.homeTeam.size() <= 200
+        && data.awayTeam is string && data.awayTeam.size() <= 200
+        && data.ground is string && data.ground.size() <= 200
+        && data.timeSlot is string && data.timeSlot.size() <= 100
+        && data.status is string && data.status.size() <= 50;
+    }
+
+    function isValidIncident(data) {
+      return data.id is string && data.id.size() <= 100
+        && data.description is string && data.description.size() <= 2000
+        && data.severity is string && data.severity.size() <= 50;
+    }
+
+    function isValidVolunteer(data) {
+      return data.id is string && data.id.size() <= 100
+        && data.name is string && data.name.size() <= 200
+        && data.skills is list
+        && data.assignedRole is string && data.assignedRole.size() <= 100
+        && data.assignedZone is string && data.assignedZone.size() <= 100
+        && data.availability is string && data.availability.size() <= 100;
+    }
+
+    // --- Collections Match Blocks ---
+
+    match /matches/{matchId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(matchId) && isValidMatch(incoming()) && (incoming().keys().hasAll(['id', 'homeTeam', 'awayTeam', 'ground', 'timeSlot', 'status']) && incoming().keys().size() <= 8);
+      allow update: if isSignedIn() && isValidMatch(incoming()) && (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'conflicts', 'restWarning']));
+      allow delete: if isSignedIn();
+    }
+
+    match /incidents/{incidentId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(incidentId) && isValidIncident(incoming()) && (incoming().keys().hasAll(['id', 'description', 'severity']) && incoming().keys().size() <= 8);
+      allow update: if isSignedIn() && isValidIncident(incoming()) && (incoming().diff(existing()).affectedKeys().hasOnly(['severity', 'actions', 'requiredTeams', 'reportMarkdown', 'checklist']));
+      allow delete: if isSignedIn();
+    }
+
+    match /volunteers/{volunteerId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(volunteerId) && isValidVolunteer(incoming()) && (incoming().keys().hasAll(['id', 'name', 'skills', 'assignedRole', 'assignedZone', 'availability']) && incoming().keys().size() <= 6);
+      allow update: if isSignedIn() && isValidVolunteer(incoming()) && (incoming().diff(existing()).affectedKeys().hasOnly(['assignedRole', 'assignedZone', 'availability', 'skills']));
+      allow delete: if isSignedIn();
+    }
+  }
+}

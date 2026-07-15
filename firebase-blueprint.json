@@ -1,0 +1,62 @@
+{
+  "entities": {
+    "Match": {
+      "title": "Match",
+      "description": "A scheduled match fixture at the stadium.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "homeTeam": { "type": "string" },
+        "awayTeam": { "type": "string" },
+        "ground": { "type": "string" },
+        "timeSlot": { "type": "string" },
+        "status": { "type": "string" },
+        "conflicts": { "type": "array" },
+        "restWarning": { "type": "boolean" }
+      },
+      "required": ["id", "homeTeam", "awayTeam", "ground", "timeSlot", "status"]
+    },
+    "Incident": {
+      "title": "Incident",
+      "description": "An emergency, facility breakdown, or crowd control incident.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "description": { "type": "string" },
+        "severity": { "type": "string" },
+        "actions": { "type": "array" },
+        "requiredTeams": { "type": "array" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "description", "severity"]
+    },
+    "Volunteer": {
+      "title": "Volunteer",
+      "description": "A volunteer steward or staff member roster entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "skills": { "type": "array" },
+        "assignedRole": { "type": "string" },
+        "assignedZone": { "type": "string" },
+        "availability": { "type": "string" }
+      },
+      "required": ["id", "name", "skills", "assignedRole", "assignedZone", "availability"]
+    }
+  },
+  "firestore": {
+    "matches": {
+      "schema": "Match",
+      "description": "All scheduled match fixtures."
+    },
+    "incidents": {
+      "schema": "Incident",
+      "description": "Arena incident logs."
+    },
+    "volunteers": {
+      "schema": "Volunteer",
+      "description": "Volunteer roster."
+    }
+  }
+}
